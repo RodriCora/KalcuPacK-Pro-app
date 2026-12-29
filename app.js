@@ -1,5 +1,5 @@
 // ==========================================
-// 1. CONFIGURACIÓN DE DATOS Y PRECIOS
+// <!-- 1. CONFIGURACIÓN DE DATOS Y PRECIOS -->
 // ==========================================
 // --- Forzar Modo Oscuro por Defecto ---
 document.documentElement.setAttribute("data-theme", "dark");
@@ -13,8 +13,8 @@ localStorage.setItem("theme", "dark");
 const VERSION_PRECIOS = "v1"; 
 
 if (localStorage.getItem("versionPrecios") !== VERSION_PRECIOS) {
-    localStorage.removeItem("misPrecios"); // Borra solo los precios viejos
-    localStorage.setItem("versionPrecios", VERSION_PRECIOS); // Guarda la nueva versión
+    localStorage.removeItem("misPrecios");
+    localStorage.setItem("versionPrecios", VERSION_PRECIOS);
 }
 
 let precios = JSON.parse(localStorage.getItem("misPrecios")) || {
@@ -38,9 +38,9 @@ let data = {
 
 let selectBarrio, nextBarrioBtn, histDiv, histTotalMonto, histTitulo;
 
-// =====================
-// 2. NAVEGACIÓN
-// =====================
+// ==========================================
+// <!-- 2. NAVEGACIÓN -->
+// ==========================================
 
 function showScreen(indexOrId) {
     const todasLasScreens = document.querySelectorAll(".screen");
@@ -63,7 +63,7 @@ function showScreen(indexOrId) {
         window.scrollTo(0, 0);
     } else {
         const home = document.getElementById("homeScreen");
-        if(home) {
+        if (home) {
             home.classList.add("active");
             home.style.display = "flex";
         }
@@ -73,16 +73,20 @@ function showScreen(indexOrId) {
 function goHome() {
     resetData();
     document.querySelectorAll("input").forEach(i => {
-        if(i.type === "number") i.value = 0;
+        if (i.type === "number") i.value = 0;
     });
    
     document.querySelectorAll(".subtotal-pantalla").forEach(el => el.textContent = fmt.format(0));
-    document.getElementById("editIndex").value = "-1";
-    document.getElementById("btnEliminarEntrada").style.display = "none";
+
+    const editIndex = document.getElementById("editIndex");
+    if (editIndex) editIndex.value = "-1";
+
+    const btnEliminar = document.getElementById("btnEliminarEntrada");
+    if (btnEliminar) btnEliminar.style.display = "none";
    
-    if(selectBarrio) {
+    if (selectBarrio) {
         selectBarrio.innerHTML = '<option value="">Seleccionar barrio...</option>';
-        nextBarrioBtn.disabled = true;
+        if (nextBarrioBtn) nextBarrioBtn.disabled = true;
     }
     showScreen("homeScreen");
 }
@@ -91,14 +95,14 @@ function resetData() {
     data = { zona: "", barrio: "", paquetes: 0, paqueteExtra: 0, movistar: 0, tarjetas: 0, retiros: 0, retiroExtra: 0, gestiones: 0 };
 }
 
-// =====================
-// 3. LÓGICA DE CÁLCULO
-// =====================
+// ==========================================
+// <!-- 3. LÓGICA DE CÁLCULO -->
+// ==========================================
 
 function calcularTotal() {
     const z = data.zona;
     const p = precios[z];
-    if(!z || !p) return 0;
+    if (!z || !p) return 0;
 
     return (data.paquetes * p.paquete) +
            (data.paqueteExtra * p.extra) +
@@ -116,7 +120,7 @@ function actualizarDataYSubtotales() {
 
     const z = data.zona;
     const p = precios[z];
-    if(!z || !p) return;
+    if (!z || !p) return;
 
     escribirSubtotal("subtotal-paquetes", (data.paquetes * p.paquete) + (data.paqueteExtra * p.extra));
     escribirSubtotal("subtotal-movistar", (data.movistar * p.movistar));
@@ -127,13 +131,13 @@ function actualizarDataYSubtotales() {
 
 function escribirSubtotal(idElemento, monto) {
     const el = document.getElementById(idElemento);
-    if(el) el.textContent = fmt.format(monto);
+    if (el) el.textContent = fmt.format(monto);
 }
 
 function renderSummary() {
     const total = calcularTotal();
     const summary = document.querySelector(".summary");
-    if(summary) {
+    if (summary) {
         summary.innerHTML = `
             <p><strong>📍 Zona ${data.zona} - ${data.barrio}</strong></p>
             <hr>
@@ -143,41 +147,51 @@ function renderSummary() {
             <p>📝 Gestiones: ${data.gestiones}</p>
         `;
     }
-    document.getElementById("montoTotalResumen").textContent = `TOTAL: ${fmt.format(total)}`;
+    const montoTotal = document.getElementById("montoTotalResumen");
+    if (montoTotal) montoTotal.textContent = `TOTAL: ${fmt.format(total)}`;
 }
 
-// =====================
-// 4. HISTORIAL Y ADMIN
-// =====================
+// ==========================================
+// <!-- 4. HISTORIAL Y ADMIN -->
+// ==========================================
 
 function editarEntrada(index) {
     const historial = JSON.parse(localStorage.getItem("historial")) || [];
     const h = historial[index];
     if (!h) return;
     resetData();
-    document.getElementById("editIndex").value = index;
-    document.getElementById("btnEliminarEntrada").style.display = "block";
+
+    const editIndex = document.getElementById("editIndex");
+    if (editIndex) editIndex.value = index;
+
+    const btnEliminar = document.getElementById("btnEliminarEntrada");
+    if (btnEliminar) btnEliminar.style.display = "block";
+
     Object.keys(data).forEach(key => {
         if (h[key] !== undefined) {
             data[key] = h[key];
             const input = document.querySelector(`input[data-key="${key}"]`);
-            if(input) input.value = h[key];
+            if (input) input.value = h[key];
         }
     });
+
     const partes = h.fecha.split('/');
-    document.getElementById("fechaEntrada").value = `${partes[2]}-${partes[1]}-${partes[0]}`;
+    const fechaEntrada = document.getElementById("fechaEntrada");
+    if (fechaEntrada) fechaEntrada.value = `${partes[2]}-${partes[1]}-${partes[0]}`;
+
     data.zona = h.zona;
     showScreen(1);
     setTimeout(() => {
         cargarBarrios(h.zona);
-        selectBarrio.value = h.barrio;
-        nextBarrioBtn.disabled = false;
+        if (selectBarrio) selectBarrio.value = h.barrio;
+        if (nextBarrioBtn) nextBarrioBtn.disabled = false;
         actualizarDataYSubtotales();
     }, 100);
 }
 
 function eliminarEntradaActual() {
-    const index = parseInt(document.getElementById("editIndex").value);
+    const editIndex = document.getElementById("editIndex");
+    const index = editIndex ? parseInt(editIndex.value) : -1;
     if (index > -1 && confirm("¿Seguro que querés eliminar este registro?")) {
         const historial = JSON.parse(localStorage.getItem("historial")) || [];
         historial.splice(index, 1);
@@ -196,8 +210,9 @@ function limpiarHistorialCompleto() {
 }
 
 function cargarBarrios(zona) {
+    if (!selectBarrio) return;
     selectBarrio.innerHTML = '<option value="">Seleccionar barrio...</option>';
-    if(barriosPorZona[zona]) {
+    if (barriosPorZona[zona]) {
         barriosPorZona[zona].forEach(b => {
             const opt = document.createElement("option");
             opt.value = b; opt.textContent = b;
@@ -209,6 +224,7 @@ function cargarBarrios(zona) {
 function actualizarSelectorMeses() {
     const historial = JSON.parse(localStorage.getItem("historial")) || [];
     const selector = document.getElementById("filtroMes");
+    if (!selector) return;
     const mesesOrden = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
     let mesesUnicos = [...new Set(historial.map(h => h.mesAno))];
     mesesUnicos.sort((a, b) => {
@@ -231,7 +247,9 @@ function actualizarSelectorMeses() {
 
 function renderVistaHistorial(tipo) {
     const historial = JSON.parse(localStorage.getItem("historial")) || [];
-    const mesSel = document.getElementById("filtroMes").value;
+    const filtroMes = document.getElementById("filtroMes");
+    const mesSel = filtroMes ? filtroMes.value : "";
+    if (!histDiv || !histTitulo || !histTotalMonto) return;
     histDiv.innerHTML = "";
     let acumulado = 0;
     const filtrados = historial.map((h, i) => ({...h, idxOrig: i})).filter(h => h.mesAno === mesSel);
@@ -262,9 +280,9 @@ function renderVistaHistorial(tipo) {
     }
 }
 
-// =====================
-// 5. INICIALIZACIÓN
-// =====================
+// ==========================================
+// <!-- 5. INICIALIZACIÓN -->
+// ==========================================
 
 function iniciarApp() {
     selectBarrio = document.getElementById("selectBarrio");
@@ -287,7 +305,7 @@ function iniciarApp() {
     }
 
     selectBarrio?.addEventListener("change", () => {
-        nextBarrioBtn.disabled = (selectBarrio.value === "");
+        if (nextBarrioBtn) nextBarrioBtn.disabled = (selectBarrio.value === "");
     });
 
     document.getElementById("btnEliminarEntrada")?.addEventListener("click", eliminarEntradaActual);
@@ -297,7 +315,8 @@ function iniciarApp() {
         goHome();
         const hoy = new Date();
         const fechaLocal = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
-        document.getElementById("fechaEntrada").value = fechaLocal;
+        const fechaEntrada = document.getElementById("fechaEntrada");
+        if (fechaEntrada) fechaEntrada.value = fechaLocal;
         showScreen(1);
     });
 
@@ -307,8 +326,10 @@ function iniciarApp() {
     });
 
     document.getElementById("btnConfig")?.addEventListener("click", () => {
-        document.getElementById("loginAdmin").style.display = "block";
-        document.getElementById("formPrecios").style.display = "none";
+        const loginAdmin = document.getElementById("loginAdmin");
+        const formPrecios = document.getElementById("formPrecios");
+        if (loginAdmin) loginAdmin.style.display = "block";
+        if (formPrecios) formPrecios.style.display = "none";
         showScreen(11);
     });
 
@@ -322,7 +343,7 @@ function iniciarApp() {
 
     document.querySelectorAll(".next-btn").forEach(btn => {
         btn.addEventListener("click", () => {
-            if (currentScreen === 2) data.barrio = selectBarrio.value;
+            if (currentScreen === 2 && selectBarrio) data.barrio = selectBarrio.value;
             let next = currentScreen + 1;
             if (next === 8) renderSummary();
             showScreen(next);
@@ -339,8 +360,10 @@ function iniciarApp() {
     document.querySelector(".finish-btn")?.addEventListener("click", () => {
         const totalDia = calcularTotal();
         const historial = JSON.parse(localStorage.getItem("historial")) || [];
-        const editIndex = parseInt(document.getElementById("editIndex").value);
-        const f = new Date(document.getElementById("fechaEntrada").value + "T12:00:00");
+        const editIndexEl = document.getElementById("editIndex");
+        const editIndex = editIndexEl ? parseInt(editIndexEl.value) : -1;
+        const fechaEntrada = document.getElementById("fechaEntrada");
+        const f = new Date((fechaEntrada ? fechaEntrada.value : "") + "T12:00:00");
         const meses = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
         const nuevo = { mesAno: `${meses[f.getMonth()]} ${f.getFullYear()}`, fecha: f.toLocaleDateString('es-AR'), montoTotal: totalDia, ...data };
         if (editIndex > -1) historial[editIndex] = nuevo; else historial.push(nuevo);
@@ -354,14 +377,20 @@ function iniciarApp() {
 
     document.querySelectorAll(".counter").forEach(counter => {
         const input = counter.querySelector("input");
-        counter.querySelector(".plus-btn").onclick = () => { input.value = (Number(input.value) || 0) + 1; actualizarDataYSubtotales(); };
-        counter.querySelector(".minus-btn").onclick = () => { input.value = Math.max(0, (Number(input.value) || 0) - 1); actualizarDataYSubtotales(); };
+        const plusBtn = counter.querySelector(".plus-btn");
+        const minusBtn = counter.querySelector(".minus-btn");
+        if (!input || !plusBtn || !minusBtn) return;
+        plusBtn.onclick = () => { input.value = (Number(input.value) || 0) + 1; actualizarDataYSubtotales(); };
+        minusBtn.onclick = () => { input.value = Math.max(0, (Number(input.value) || 0) - 1); actualizarDataYSubtotales(); };
     });
 
     document.getElementById("btnEntrarAdmin")?.addEventListener("click", () => {
-        if(document.getElementById("pinAdmin").value === "1234") {
-            document.getElementById("loginAdmin").style.display = "none";
-            document.getElementById("formPrecios").style.display = "block";
+        const pinAdmin = document.getElementById("pinAdmin");
+        if (pinAdmin && pinAdmin.value === "1234") {
+            const loginAdmin = document.getElementById("loginAdmin");
+            const formPrecios = document.getElementById("formPrecios");
+            if (loginAdmin) loginAdmin.style.display = "none";
+            if (formPrecios) formPrecios.style.display = "block";
         }
     });
 
@@ -376,6 +405,10 @@ function iniciarApp() {
 
 window.onload = iniciarApp;
 
+// ==========================================
+// <!-- 6. SERVICE WORKER E INSTALACIÓN -->
+// ==========================================
+
 if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js")
@@ -384,7 +417,6 @@ if ("serviceWorker" in navigator) {
     });
 }
 
-// --- LÓGICA DE INSTALACIÓN DEFINITIVA ---
 let deferredPrompt;
 const installBtn = document.getElementById('btnInstalar');
 
@@ -393,7 +425,7 @@ const esApp = window.matchMedia('(display-mode: standalone)').matches || window.
 window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
-    if (!esApp) {
+    if (!esApp && installBtn) {
         installBtn.style.display = 'block';
     }
 });
@@ -412,16 +444,15 @@ installBtn?.addEventListener('click', async () => {
     if (deferredPrompt) {
         deferredPrompt.prompt();
         const { outcome } = await deferredPrompt.userChoice;
-        if (outcome === 'accepted') installBtn.style.display = 'none';
+        if (outcome === 'accepted' && installBtn) installBtn.style.display = 'none';
         deferredPrompt = null;
     }
 });
 
 window.addEventListener('appinstalled', () => {
-    if(installBtn) installBtn.style.display = 'none';
+    if (installBtn) installBtn.style.display = 'none';
 });
 
 if (esApp && installBtn) {
     installBtn.style.display = 'none';
 }
-
