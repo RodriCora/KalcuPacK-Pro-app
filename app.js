@@ -73,7 +73,7 @@ function showScreen(indexOrId) {
 function goHome() {
     resetData();
     document.querySelectorAll("input").forEach(i => {
-        if (i.type === "number") i.value = 0;
+        if (i.type === "number" && i.dataset.key) i.value = 0;
     });
    
     document.querySelectorAll(".subtotal-pantalla").forEach(el => el.textContent = fmt.format(0));
@@ -109,7 +109,7 @@ function calcularTotal() {
            (data.movistar * p.movistar) +
            (data.tarjetas * (precios.global?.tarjeta || 0)) +
            (data.retiros * p.retiro) +
-           (data.retiroExtra * p.extra) +
+           (data.retiroExtra * (p.retiroExtra ?? p.extra)) +
            (data.gestiones * p.gestion);
 }
 
@@ -125,7 +125,7 @@ function actualizarDataYSubtotales() {
     escribirSubtotal("subtotal-paquetes", (data.paquetes * p.paquete) + (data.paqueteExtra * p.extra));
     escribirSubtotal("subtotal-movistar", (data.movistar * p.movistar));
     escribirSubtotal("subtotal-tarjetas", (data.tarjetas * (precios.global?.tarjeta || 0)));
-    escribirSubtotal("subtotal-retiros", (data.retiros * p.retiro) + (data.retiroExtra * p.extra));
+    escribirSubtotal("subtotal-retiros", (data.retiros * p.retiro) + (data.retiroExtra * (p.retiroExtra ?? p.extra)));
     escribirSubtotal("subtotal-gestiones", (data.gestiones * p.gestion));
 }
 
@@ -281,6 +281,57 @@ function renderVistaHistorial(tipo) {
 }
 
 // ==========================================
+// <!-- 4B. ADMIN DE PRECIOS -->
+// ==========================================
+
+function cargarPreciosEnAdmin() {
+    const poner = (id, valor) => {
+        const el = document.getElementById(id);
+        if (el) el.value = valor;
+    };
+    poner("p_A_paq", precios.A.paquete);
+    poner("p_A_ext", precios.A.extra);
+    poner("p_A_ret", precios.A.retiro);
+    poner("p_A_rext", precios.A.retiroExtra);
+    poner("p_B_paq", precios.B.paquete);
+    poner("p_B_ext", precios.B.extra);
+    poner("p_B_ret", precios.B.retiro);
+    poner("p_B_rext", precios.B.retiroExtra);
+    poner("p_tarjeta", precios.global.tarjeta);
+    poner("p_movistar", precios.A.movistar);
+}
+
+function guardarPreciosAdmin() {
+    const leer = (id, valorActual) => {
+        const el = document.getElementById(id);
+        const numero = el ? parseFloat(el.value) : NaN;
+        return isNaN(numero) ? valorActual : numero;
+    };
+
+    precios.A.paquete = leer("p_A_paq", precios.A.paquete);
+    precios.A.gestion = precios.A.paquete;
+    precios.A.extra = leer("p_A_ext", precios.A.extra);
+    precios.A.retiro = leer("p_A_ret", precios.A.retiro);
+    precios.A.retiroExtra = leer("p_A_rext", precios.A.retiroExtra);
+
+    precios.B.paquete = leer("p_B_paq", precios.B.paquete);
+    precios.B.gestion = precios.B.paquete;
+    precios.B.extra = leer("p_B_ext", precios.B.extra);
+    precios.B.retiro = leer("p_B_ret", precios.B.retiro);
+    precios.B.retiroExtra = leer("p_B_rext", precios.B.retiroExtra);
+
+    precios.global.tarjeta = leer("p_tarjeta", precios.global.tarjeta);
+
+    const movistar = leer("p_movistar", precios.A.movistar);
+    precios.A.movistar = movistar;
+    precios.B.movistar = movistar;
+
+    localStorage.setItem("misPrecios", JSON.stringify(precios));
+    actualizarDataYSubtotales();
+    alert("💾 Precios guardados");
+}
+
+// ==========================================
 // <!-- 5. INICIALIZACIÓN -->
 // ==========================================
 
@@ -391,8 +442,13 @@ function iniciarApp() {
             const formPrecios = document.getElementById("formPrecios");
             if (loginAdmin) loginAdmin.style.display = "none";
             if (formPrecios) formPrecios.style.display = "block";
+            cargarPreciosEnAdmin();
+        } else {
+            alert("PIN incorrecto");
         }
     });
+
+    document.getElementById("btnGuardarPrecios")?.addEventListener("click", guardarPreciosAdmin);
 
     const btnDark = document.getElementById("btnDarkMode");
     if (localStorage.getItem("theme") === "dark") document.documentElement.setAttribute("data-theme", "dark");
